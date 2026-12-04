@@ -1,0 +1,51 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: buenmate_db
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "3307:3306"
+    volumes:
+      - buenmate-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://db:3306/buenmate_db?createDatabaseIfNotExist=true"
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:-local-buenmate-jwt-secret-change-before-deploy-2026}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+    ports:
+      - "8080:8080"
+    volumes:
+      - buenmate-uploads:/app/uploads
+
+  test:
+    profiles: [test]
+    build:
+      context: .
+      target: build
+    command: ["mvn", "-B", "verify"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://db:3306/buenmate_db?createDatabaseIfNotExist=true"
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:-local-buenmate-jwt-secret-change-before-deploy-2026}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+
+volumes:
+  buenmate-db:
+  buenmate-uploads:
