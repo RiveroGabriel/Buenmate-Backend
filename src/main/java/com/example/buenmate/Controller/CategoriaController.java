@@ -3,7 +3,10 @@ package com.example.buenmate.Controller;
 
 import com.example.buenmate.Model.Categoria;
 import com.example.buenmate.Service.CategoriaService;
+import com.example.buenmate.dto.CategoriaDTO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,26 +21,31 @@ public class CategoriaController {
     private CategoriaService categoriaService;
 
     @GetMapping
-    public List<Categoria> litarTodas(){
-        return categoriaService.listarTodas();
+    public ResponseEntity<List<CategoriaDTO>> listarTodas(){
+        List<CategoriaDTO> categorias = categoriaService.listarTodas().stream()
+                .map(CategoriaDTO::from)
+                .toList();
+        return ResponseEntity.ok(categorias);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/{id}")
-    public Categoria buscarPorId(@PathVariable Long id){
-        return categoriaService.buscarPorId(id);
+    public ResponseEntity<CategoriaDTO> buscarPorId(@PathVariable Long id){
+        return ResponseEntity.ok(CategoriaDTO.from(categoriaService.buscarPorId(id)));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
-    public Categoria gurdar(@RequestBody Categoria categoria){
-        return categoriaService.guardar(categoria);
+    public ResponseEntity<CategoriaDTO> guardar(@RequestBody Categoria categoria){
+        Categoria guardada = categoriaService.guardar(categoria);
+        return ResponseEntity.status(HttpStatus.CREATED).body(CategoriaDTO.from(guardada));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public void eliminar(@PathVariable Long id){
+    public ResponseEntity<Void> eliminar(@PathVariable Long id){
         categoriaService.eliminar(id);
+        return ResponseEntity.ok().build();
     }
 
 
