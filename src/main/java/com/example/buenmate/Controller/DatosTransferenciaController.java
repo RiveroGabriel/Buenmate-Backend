@@ -6,6 +6,7 @@ import com.example.buenmate.Repository.DatosTransferenciaRepository;
 import com.example.buenmate.Service.DatosTransferenciaService;
 import com.example.buenmate.dto.DatosTransferenciaDTO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,14 +17,14 @@ public class DatosTransferenciaController {
     private DatosTransferenciaService datosTransferenciaService;
 
     @GetMapping("/api/datos-transferencia")
-    public DatosTransferenciaDTO obtenerDatosTransferencia() {
-        return datosTransferenciaService.obtenerDatosTransferencia();
+    public ResponseEntity<DatosTransferenciaDTO> obtenerDatosTransferencia() {
+        return ResponseEntity.ok(datosTransferenciaService.obtenerDatosTransferencia());
     }
 
 
     @PutMapping("/api/admin/datos-transferencia")
-    public DatosTransferenciaDTO guardarDatosTransferencia(@RequestBody DatosTransferencia datos){
-        return datosTransferenciaService.guardar(datos);
+    public ResponseEntity<DatosTransferenciaDTO> guardarDatosTransferencia(@RequestBody DatosTransferencia datos){
+        return ResponseEntity.ok(datosTransferenciaService.guardar(datos));
     }
 
 

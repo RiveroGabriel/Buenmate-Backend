@@ -5,15 +5,15 @@ import com.example.buenmate.Repository.UsuarioRepository;
 import com.example.buenmate.authsecurity.dto.AuthRequest;
 import com.example.buenmate.authsecurity.dto.AuthResponse;
 import com.example.buenmate.authsecurity.service.AuthService;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
+import com.example.buenmate.dto.UsuarioDTO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.HashMap;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -27,7 +27,7 @@ public class AuthController {
     // POST /api/v1/auth/register → registra un nuevo usuario y devuelve token
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody AuthRequest request){
-        return ResponseEntity.ok(authService.register(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 
     // POST /api/v1/auth/login → autentica un usuario y devuelve token
@@ -38,19 +38,13 @@ public class AuthController {
 
     // GET /api/v1/auth/me → devuelve los datos del usuario logueado
     @GetMapping("/datosusuario")
-    public ResponseEntity<Map<String, Object>> datosusuario(Authentication authentication) {
+    public ResponseEntity<UsuarioDTO> datosusuario(Authentication authentication) {
         String email = authentication.getName();
 
         Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
 
-        Map<String, Object> response = new HashMap<>();
-        response.put("id", usuario.getId());
-        response.put("nombre", usuario.getNombre());
-        response.put("email", usuario.getEmail());
-        response.put("rol", usuario.getRol().name());
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(UsuarioDTO.from(usuario));
     }
 
 

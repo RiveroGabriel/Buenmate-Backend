@@ -28,12 +28,12 @@ class ImageControllerTest {
     private ImageController imageController;
 
     @Test
-    void subirImagen_respondeOkConLaUrlDeLaImagen() {
+    void subirImagen_respondeCreatedConLaUrlDeLaImagen() {
         when(imageService.guardarImagen(imagen)).thenReturn("/uploads/abc.png");
 
         ResponseEntity<Map<String, String>> respuesta = imageController.subirImagen(imagen);
 
-        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(HttpStatus.CREATED, respuesta.getStatusCode());
         assertEquals(Map.of("url", "/uploads/abc.png"), respuesta.getBody());
     }
 }

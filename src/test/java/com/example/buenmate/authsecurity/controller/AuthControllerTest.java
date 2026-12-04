@@ -6,6 +6,8 @@ import com.example.buenmate.Repository.UsuarioRepository;
 import com.example.buenmate.authsecurity.dto.AuthRequest;
 import com.example.buenmate.authsecurity.dto.AuthResponse;
 import com.example.buenmate.authsecurity.service.AuthService;
+import com.example.buenmate.dto.UsuarioDTO;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,7 +17,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 
-import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,14 +42,14 @@ class AuthControllerTest {
     private AuthController authController;
 
     @Test
-    void register_respondeOkConElToken() {
+    void register_respondeCreatedConElToken() {
         AuthRequest request = new AuthRequest(EMAIL, "1234");
         AuthResponse token = AuthResponse.builder().token("token-registro").build();
         when(authService.register(request)).thenReturn(token);
 
         ResponseEntity<AuthResponse> respuesta = authController.register(request);
 
-        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(HttpStatus.CREATED, respuesta.getStatusCode());
         assertSame(token, respuesta.getBody());
     }
 
@@ -75,11 +76,13 @@ class AuthControllerTest {
         when(authentication.getName()).thenReturn(EMAIL);
         when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
 
-        ResponseEntity<Map<String, Object>> respuesta = authController.datosusuario(authentication);
+        ResponseEntity<UsuarioDTO> respuesta = authController.datosusuario(authentication);
 
         assertEquals(HttpStatus.OK, respuesta.getStatusCode());
-        assertEquals(Map.of("id", 42L, "nombre", "Gabriel", "email", EMAIL, "rol", "ADMIN"),
-                respuesta.getBody());
+        assertEquals(42L, respuesta.getBody().getId());
+        assertEquals("Gabriel", respuesta.getBody().getNombre());
+        assertEquals(EMAIL, respuesta.getBody().getEmail());
+        assertEquals("ADMIN", respuesta.getBody().getRol());
     }
 
     @Test
@@ -87,7 +90,7 @@ class AuthControllerTest {
         when(authentication.getName()).thenReturn(EMAIL);
         when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        RecursoNoEncontradoException ex = assertThrows(RecursoNoEncontradoException.class,
                 () -> authController.datosusuario(authentication));
 
         assertEquals("Usuario no encontrado", ex.getMessage());
