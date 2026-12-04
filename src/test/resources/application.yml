@@ -1,0 +1,19 @@
+# Configuración SÓLO para los tests.
+# El application.properties real no está en el repositorio (tiene contraseñas), así que sin este
+# archivo el test contextLoads no puede levantar la aplicación. Usa una base H2 en memoria en
+# lugar de MySQL y una clave JWT de prueba. Si existe un application.properties local, sus
+# valores tienen prioridad sobre los de este archivo.
+spring:
+  datasource:
+    url: jdbc:h2:mem:buenmate-test;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+jwt:
+  # Clave de prueba en Base64 (no es la de producción)
+  secret: Y2xhdmUtc2VjcmV0YS1zb2xvLXBhcmEtdGVzdHMtMDEyMzQ1Njc4OQ==
+  expiration: 3600000
