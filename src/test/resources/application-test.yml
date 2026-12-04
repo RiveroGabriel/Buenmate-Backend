@@ -1,0 +1,14 @@
+# Configuración aislada del perfil test: no usa la configuración local de MySQL.
+spring:
+  datasource:
+    url: jdbc:h2:mem:buenmate-test;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+jwt:
+  secret: Y2xhdmUtc2VjcmV0YS1zb2xvLXBhcmEtdGVzdHMtMDEyMzQ1Njc4OQ==
+  expiration: 3600000
