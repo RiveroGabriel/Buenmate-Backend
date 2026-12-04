@@ -6,11 +6,14 @@ import com.example.buenmate.Repository.UsuarioRepository;
 import com.example.buenmate.Service.PedidoService;
 import com.example.buenmate.dto.PedidoRequest;
 import com.example.buenmate.dto.PedidoResponseDTO;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 
 import java.util.List;
@@ -57,7 +60,10 @@ class PedidoControllerTest {
         when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(usuarioLogueado()));
         when(pedidoService.crearPedido(42L, request)).thenReturn(creado);
 
-        assertSame(creado, pedidoController.crearPedido(request, authentication));
+        ResponseEntity<PedidoResponseDTO> respuesta = pedidoController.crearPedido(request, authentication);
+
+        assertEquals(HttpStatus.CREATED, respuesta.getStatusCode());
+        assertSame(creado, respuesta.getBody());
     }
 
     @Test
@@ -65,7 +71,7 @@ class PedidoControllerTest {
         when(authentication.getName()).thenReturn(EMAIL);
         when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        RecursoNoEncontradoException ex = assertThrows(RecursoNoEncontradoException.class,
                 () -> pedidoController.crearPedido(new PedidoRequest(), authentication));
 
         assertEquals("Usuario no encontrado", ex.getMessage());
@@ -77,7 +83,10 @@ class PedidoControllerTest {
         List<PedidoResponseDTO> todos = List.of(new PedidoResponseDTO(), new PedidoResponseDTO());
         when(pedidoService.listarPedidos()).thenReturn(todos);
 
-        assertEquals(todos, pedidoController.listarPedidos(null));
+        ResponseEntity<List<PedidoResponseDTO>> respuesta = pedidoController.listarPedidos(null);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(todos, respuesta.getBody());
         verify(pedidoService, never()).obtenerPedidosPorEstado(null);
     }
 
@@ -86,7 +95,10 @@ class PedidoControllerTest {
         List<PedidoResponseDTO> pagados = List.of(new PedidoResponseDTO());
         when(pedidoService.obtenerPedidosPorEstado(EstadoPedido.PAGADO)).thenReturn(pagados);
 
-        assertEquals(pagados, pedidoController.listarPedidos(EstadoPedido.PAGADO));
+        ResponseEntity<List<PedidoResponseDTO>> respuesta = pedidoController.listarPedidos(EstadoPedido.PAGADO);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(pagados, respuesta.getBody());
         verify(pedidoService, never()).listarPedidos();
     }
 
@@ -95,7 +107,10 @@ class PedidoControllerTest {
         PedidoResponseDTO actualizado = new PedidoResponseDTO();
         when(pedidoService.cambiarEstadoPedido(7L, EstadoPedido.PAGADO)).thenReturn(actualizado);
 
-        assertSame(actualizado, pedidoController.cambiarEstado(7L, EstadoPedido.PAGADO));
+        ResponseEntity<PedidoResponseDTO> respuesta = pedidoController.cambiarEstado(7L, EstadoPedido.PAGADO);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertSame(actualizado, respuesta.getBody());
     }
 
     @Test
@@ -105,7 +120,10 @@ class PedidoControllerTest {
         when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(usuarioLogueado()));
         when(pedidoService.obtenerPedidosPorUsuario(42L)).thenReturn(pedidos);
 
-        assertEquals(pedidos, pedidoController.misPedidos(authentication));
+        ResponseEntity<List<PedidoResponseDTO>> respuesta = pedidoController.misPedidos(authentication);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(pedidos, respuesta.getBody());
     }
 
     @Test
@@ -113,7 +131,7 @@ class PedidoControllerTest {
         when(authentication.getName()).thenReturn(EMAIL);
         when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        RecursoNoEncontradoException ex = assertThrows(RecursoNoEncontradoException.class,
                 () -> pedidoController.misPedidos(authentication));
 
         assertEquals("Usuario no encontrado", ex.getMessage());

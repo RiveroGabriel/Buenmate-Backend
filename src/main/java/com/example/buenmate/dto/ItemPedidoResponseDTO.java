@@ -12,4 +12,5 @@ public class ItemPedidoResponseDTO {
     private String productoNombre;
     private Integer cantidad;
     private BigDecimal precioUnitario;
+    private BigDecimal subtotal;
 }
