@@ -1,6 +1,8 @@
 package com.example.buenmate.Service.Impl;
 
 import com.example.buenmate.Service.ImageService;
+import com.example.buenmate.exception.ErrorAlmacenamientoException;
+import com.example.buenmate.exception.SolicitudInvalidaException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,7 +21,7 @@ public class ImageServiceImpl implements ImageService {
         try {
             Files.createDirectories(rootLocation);
         } catch (IOException e) {
-            throw new RuntimeException("No se pudo crear la carpeta de imágenes", e);
+            throw new ErrorAlmacenamientoException("No se pudo crear la carpeta de imágenes", e);
         }
     }
 
@@ -27,7 +29,7 @@ public class ImageServiceImpl implements ImageService {
     public String guardarImagen(MultipartFile file) {
         try {
             if (file.isEmpty()) {
-                throw new RuntimeException("El archivo está vacío");
+                throw new SolicitudInvalidaException("El archivo está vacío");
             }
 
             String contentType = file.getContentType();
@@ -39,11 +41,11 @@ public class ImageServiceImpl implements ImageService {
                     extension.equals(".webp");
 
             if (contentType != null && !contentType.startsWith("image/")) {
-                throw new RuntimeException("El archivo debe ser una imagen");
+                throw new SolicitudInvalidaException("El archivo debe ser una imagen");
             }
 
             if (!extensionValida) {
-                throw new RuntimeException("Solo se permiten imágenes .jpg, .jpeg, .png o .webp");
+                throw new SolicitudInvalidaException("Solo se permiten imágenes .jpg, .jpeg, .png o .webp");
             }
 
             String nombreUnico = UUID.randomUUID().toString() + extension;
@@ -53,7 +55,7 @@ public class ImageServiceImpl implements ImageService {
             return "/uploads/" + nombreUnico;
 
         } catch (IOException e) {
-            throw new RuntimeException("Error al guardar la imagen", e);
+            throw new ErrorAlmacenamientoException("Error al guardar la imagen", e);
         }
     }
 

@@ -15,10 +15,12 @@ import com.example.buenmate.dto.ItemPedidoRequest;
 import com.example.buenmate.dto.ItemPedidoResponseDTO;
 import com.example.buenmate.dto.PedidoRequest;
 import com.example.buenmate.dto.PedidoResponseDTO;
+import com.example.buenmate.exception.ProductoNoDisponibleException;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
+import com.example.buenmate.exception.SolicitudInvalidaException;
+import com.example.buenmate.exception.StockInsuficienteException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -43,12 +45,12 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     public PedidoResponseDTO crearPedido(Long usuarioId, PedidoRequest pedidoRequest) {
         if (pedidoRequest == null || pedidoRequest.getItems() == null || pedidoRequest.getItems().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El pedido debe incluir al menos un producto");
+            throw new SolicitudInvalidaException("El pedido debe incluir al menos un producto");
         }
 
         // 1. Buscamos al usuario que está comprando
         Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
 
         // 2. Creamos el Pedido vacío, con estado PENDIENTE por default
         Pedido pedido = new Pedido();
@@ -65,20 +67,20 @@ public class PedidoServiceImpl implements PedidoService {
         for (ItemPedidoRequest itemPedidoRequest : pedidoRequest.getItems()){
             Integer cantidad = itemPedidoRequest.getCantidad();
             if (cantidad == null || cantidad <= 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cantidad debe ser mayor que cero");
+                throw new SolicitudInvalidaException("La cantidad debe ser mayor que cero");
             }
 
             Producto producto = productoRepository.findByIdForUpdate(itemPedidoRequest.getProductoId())
-                    .orElseThrow(() -> new RuntimeException("Producto no encontrado")) ;
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
 
             if (!Boolean.TRUE.equals(producto.getActivo())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                throw new ProductoNoDisponibleException(
                         "El producto ya no está disponible: " + producto.getNombre());
             }
 
         // 2 VERIFICO QUE EL STOCK SEA SUFICIENTE PARA LA CANTIDAD SOLICITADA
         if (producto.getStock() < cantidad){
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
+            throw new StockInsuficienteException(
                     "No hay stock suficiente para " + producto.getNombre());
 
         // 3 SI HAY STOCK SUFICIENTE, DESCUENTO EL STOCK Y ACTUALIZO EL PRODUCTO
@@ -127,6 +129,7 @@ public class PedidoServiceImpl implements PedidoService {
             dto.setCantidad(itemPedido.getCantidad());
             dto.setPrecioUnitario(itemPedido.getPrecioUnitario());
             dto.setProductoNombre(itemPedido.getProducto().getNombre());
+            dto.setSubtotal(itemPedido.getPrecioUnitario().multiply(BigDecimal.valueOf(itemPedido.getCantidad())));
             return dto;
         }).collect(Collectors.toList()));
 
@@ -156,6 +159,7 @@ public class PedidoServiceImpl implements PedidoService {
         dto.setProductoNombre(item.getProducto().getNombre());
         dto.setCantidad(item.getCantidad());
         dto.setPrecioUnitario(item.getPrecioUnitario());
+        dto.setSubtotal(item.getPrecioUnitario().multiply(BigDecimal.valueOf(item.getCantidad())));
         return dto;
     }
 
@@ -180,7 +184,7 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     public PedidoResponseDTO cambiarEstadoPedido(Long pedidoId, EstadoPedido estado) {
         Pedido pedido = pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado"));
 
         pedido.setEstado(estado);
         Pedido pedidoActualizado = pedidoRepository.save(pedido);

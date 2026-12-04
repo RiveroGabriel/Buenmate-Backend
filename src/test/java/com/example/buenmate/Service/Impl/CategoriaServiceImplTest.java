@@ -2,6 +2,7 @@ package com.example.buenmate.Service.Impl;
 
 import com.example.buenmate.Model.Categoria;
 import com.example.buenmate.Repository.CategoriaRepository;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -57,10 +58,14 @@ class CategoriaServiceImplTest {
     }
 
     @Test
-    void buscarPorId_devuelveNullSiNoExiste() {
+    void buscarPorId_lanzaNotFoundSiNoExiste() {
         when(categoriaRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertNull(categoriaService.buscarPorId(99L));
+        RecursoNoEncontradoException ex = assertThrows(
+                RecursoNoEncontradoException.class,
+                () -> categoriaService.buscarPorId(99L));
+
+        assertEquals("Categoría no encontrada", ex.getMessage());
     }
 
     @Test

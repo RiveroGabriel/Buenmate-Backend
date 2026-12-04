@@ -5,6 +5,8 @@ import com.example.buenmate.Model.Usuario;
 import com.example.buenmate.Repository.UsuarioRepository;
 import com.example.buenmate.authsecurity.dto.AuthRequest;
 import com.example.buenmate.authsecurity.dto.AuthResponse;
+import com.example.buenmate.exception.RecursoDuplicadoException;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -75,7 +77,9 @@ class AuthServiceImplTest {
     void register_fallaSiElEmailYaEstaRegistrado() {
         when(usuarioRepository.existsByEmail(EMAIL)).thenReturn(true);
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.register(request()));
+        RecursoDuplicadoException ex = assertThrows(
+                RecursoDuplicadoException.class,
+                () -> authService.register(request()));
 
         assertEquals("El usuario ya existe", ex.getMessage());
         verify(usuarioRepository, never()).save(any());
@@ -109,9 +113,11 @@ class AuthServiceImplTest {
     void authenticate_fallaSiElUsuarioNoEstaEnLaBase() {
         when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.authenticate(request()));
+        RecursoNoEncontradoException ex = assertThrows(
+                RecursoNoEncontradoException.class,
+                () -> authService.authenticate(request()));
 
-        assertEquals("Usuario no econtrado", ex.getMessage());
+        assertEquals("Usuario no encontrado", ex.getMessage());
         verifyNoInteractions(jwtService);
     }
 }

@@ -1,5 +1,7 @@
 package com.example.buenmate.Service.Impl;
 
+import com.example.buenmate.exception.ErrorAlmacenamientoException;
+import com.example.buenmate.exception.SolicitudInvalidaException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -85,7 +87,9 @@ class ImageServiceImplTest {
     void guardarImagen_rechazaArchivoVacio() {
         when(archivo.isEmpty()).thenReturn(true);
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> imageService.guardarImagen(archivo));
+        SolicitudInvalidaException ex = assertThrows(
+                SolicitudInvalidaException.class,
+                () -> imageService.guardarImagen(archivo));
 
         assertEquals("El archivo está vacío", ex.getMessage());
     }
@@ -96,7 +100,9 @@ class ImageServiceImplTest {
         when(archivo.getContentType()).thenReturn("application/pdf");
         when(archivo.getOriginalFilename()).thenReturn("factura.jpg");
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> imageService.guardarImagen(archivo));
+        SolicitudInvalidaException ex = assertThrows(
+                SolicitudInvalidaException.class,
+                () -> imageService.guardarImagen(archivo));
 
         assertEquals("El archivo debe ser una imagen", ex.getMessage());
     }
@@ -112,7 +118,9 @@ class ImageServiceImplTest {
         when(archivo.getContentType()).thenReturn("image/gif");
         when(archivo.getOriginalFilename()).thenReturn(nombre);
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> imageService.guardarImagen(archivo));
+        SolicitudInvalidaException ex = assertThrows(
+                SolicitudInvalidaException.class,
+                () -> imageService.guardarImagen(archivo));
 
         assertEquals("Solo se permiten imágenes .jpg, .jpeg, .png o .webp", ex.getMessage());
     }
@@ -124,7 +132,9 @@ class ImageServiceImplTest {
         when(archivo.getOriginalFilename()).thenReturn("foto.png");
         when(archivo.getInputStream()).thenThrow(new IOException("disco lleno"));
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> imageService.guardarImagen(archivo));
+        ErrorAlmacenamientoException ex = assertThrows(
+                ErrorAlmacenamientoException.class,
+                () -> imageService.guardarImagen(archivo));
 
         assertEquals("Error al guardar la imagen", ex.getMessage());
         assertInstanceOf(IOException.class, ex.getCause());
@@ -137,7 +147,9 @@ class ImageServiceImplTest {
             files.when(() -> Files.createDirectories(any(Path.class)))
                     .thenThrow(new IOException("sin permisos"));
 
-            RuntimeException ex = assertThrows(RuntimeException.class, ImageServiceImpl::new);
+            ErrorAlmacenamientoException ex = assertThrows(
+                    ErrorAlmacenamientoException.class,
+                    ImageServiceImpl::new);
 
             assertEquals("No se pudo crear la carpeta de imágenes", ex.getMessage());
             assertInstanceOf(IOException.class, ex.getCause());

@@ -2,6 +2,7 @@ package com.example.buenmate.Service.Impl;
 
 import com.example.buenmate.Model.Producto;
 import com.example.buenmate.Repository.ProductoRepository;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -15,6 +16,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -85,10 +87,14 @@ class ProductoServiceImplTest {
     }
 
     @Test
-    void buscarPorId_devuelveNullSiNoExiste() {
+    void buscarPorId_lanzaNotFoundSiNoExiste() {
         when(productoRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertNull(productoService.buscarPorId(99L));
+        RecursoNoEncontradoException ex = assertThrows(
+                RecursoNoEncontradoException.class,
+                () -> productoService.buscarPorId(99L));
+
+        assertEquals("Producto no encontrado", ex.getMessage());
     }
 
     @Test

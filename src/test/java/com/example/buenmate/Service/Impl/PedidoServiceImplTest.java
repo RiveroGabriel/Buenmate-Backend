@@ -11,6 +11,10 @@ import com.example.buenmate.Repository.UsuarioRepository;
 import com.example.buenmate.dto.ItemPedidoRequest;
 import com.example.buenmate.dto.PedidoRequest;
 import com.example.buenmate.dto.PedidoResponseDTO;
+import com.example.buenmate.exception.ProductoNoDisponibleException;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
+import com.example.buenmate.exception.SolicitudInvalidaException;
+import com.example.buenmate.exception.StockInsuficienteException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,9 +24,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -98,6 +99,7 @@ class PedidoServiceImplTest {
         assertEquals("Mate imperial", respuesta.getItems().get(0).getProductoNombre());
         assertEquals(2, respuesta.getItems().get(0).getCantidad());
         assertEquals(new BigDecimal("1500.50"), respuesta.getItems().get(0).getPrecioUnitario());
+        assertEquals(new BigDecimal("3001.00"), respuesta.getItems().get(0).getSubtotal());
 
         assertEquals(3, mate.getStock());
         verify(productoRepository).findByIdForUpdate(10L);
@@ -109,11 +111,10 @@ class PedidoServiceImplTest {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
         when(productoRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(mate));
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+        StockInsuficienteException ex = assertThrows(StockInsuficienteException.class,
                 () -> pedidoService.crearPedido(1L, pedidoDe(10L, 6)));
 
-        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
-        assertEquals("No hay stock suficiente para Mate imperial", ex.getReason());
+        assertEquals("No hay stock suficiente para Mate imperial", ex.getMessage());
         assertEquals(5, mate.getStock());
         verify(productoRepository, never()).save(any());
         verify(pedidoRepository, never()).save(any());
@@ -123,7 +124,7 @@ class PedidoServiceImplTest {
     void crearPedido_fallaSiElUsuarioNoExiste() {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        RecursoNoEncontradoException ex = assertThrows(RecursoNoEncontradoException.class,
                 () -> pedidoService.crearPedido(1L, pedidoDe(10L, 1)));
 
         assertEquals("Usuario no encontrado", ex.getMessage());
@@ -135,7 +136,7 @@ class PedidoServiceImplTest {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
         when(productoRepository.findByIdForUpdate(10L)).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        RecursoNoEncontradoException ex = assertThrows(RecursoNoEncontradoException.class,
                 () -> pedidoService.crearPedido(1L, pedidoDe(10L, 1)));
 
         assertEquals("Producto no encontrado", ex.getMessage());
@@ -187,6 +188,7 @@ class PedidoServiceImplTest {
         assertEquals("Mate imperial", dto.getItems().get(0).getProductoNombre());
         assertEquals(2, dto.getItems().get(0).getCantidad());
         assertEquals(new BigDecimal("1500.50"), dto.getItems().get(0).getPrecioUnitario());
+        assertEquals(new BigDecimal("3001.00"), dto.getItems().get(0).getSubtotal());
     }
 
     @Test
@@ -267,7 +269,7 @@ class PedidoServiceImplTest {
     void cambiarEstadoPedido_fallaSiElPedidoNoExiste() {
         when(pedidoRepository.findById(404L)).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        RecursoNoEncontradoException ex = assertThrows(RecursoNoEncontradoException.class,
                 () -> pedidoService.cambiarEstadoPedido(404L, EstadoPedido.PAGADO));
 
         assertEquals("Pedido no encontrado", ex.getMessage());
@@ -285,11 +287,10 @@ class PedidoServiceImplTest {
         request.setItems(List.of(item));
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+        SolicitudInvalidaException ex = assertThrows(SolicitudInvalidaException.class,
                 () -> pedidoService.crearPedido(1L, request));
 
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
-        assertEquals("La cantidad debe ser mayor que cero", ex.getReason());
+        assertEquals("La cantidad debe ser mayor que cero", ex.getMessage());
         // Ni se consulta el producto: el stock no se toca y el pedido no se guarda
         verifyNoInteractions(productoRepository, pedidoRepository);
         assertEquals(5, mate.getStock());
@@ -300,11 +301,10 @@ class PedidoServiceImplTest {
         PedidoRequest request = new PedidoRequest();
         request.setItems(List.of());
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+        SolicitudInvalidaException ex = assertThrows(SolicitudInvalidaException.class,
                 () -> pedidoService.crearPedido(1L, request));
 
-        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
-        assertEquals("El pedido debe incluir al menos un producto", ex.getReason());
+        assertEquals("El pedido debe incluir al menos un producto", ex.getMessage());
         verifyNoInteractions(usuarioRepository, productoRepository, pedidoRepository);
     }
 
@@ -314,11 +314,10 @@ class PedidoServiceImplTest {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario));
         when(productoRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(mate));
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+        ProductoNoDisponibleException ex = assertThrows(ProductoNoDisponibleException.class,
                 () -> pedidoService.crearPedido(1L, pedidoDe(10L, 1)));
 
-        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
-        assertEquals("El producto ya no está disponible: Mate imperial", ex.getReason());
+        assertEquals("El producto ya no está disponible: Mate imperial", ex.getMessage());
         assertEquals(5, mate.getStock());
         verify(productoRepository, never()).save(any());
         verify(pedidoRepository, never()).save(any());

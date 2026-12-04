@@ -3,6 +3,7 @@ package com.example.buenmate.Service.Impl;
 import com.example.buenmate.Model.Categoria;
 import com.example.buenmate.Repository.CategoriaRepository;
 import com.example.buenmate.Service.CategoriaService;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -28,7 +29,8 @@ public class CategoriaServiceImpl implements CategoriaService  {
 
     @Override
     public Categoria buscarPorId(Long id){
-        return categoriaRepository.findById(id).orElse(null);
+        return categoriaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Categoría no encontrada"));
     }
 
     @Override

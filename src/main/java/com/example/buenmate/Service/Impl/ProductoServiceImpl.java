@@ -3,6 +3,7 @@ package com.example.buenmate.Service.Impl;
 import com.example.buenmate.Model.Producto;
 import com.example.buenmate.Repository.ProductoRepository;
 import com.example.buenmate.Service.ProductoService;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -37,8 +38,8 @@ public class ProductoServiceImpl implements ProductoService {
 
     @Override
     public Producto buscarPorId(Long id){
-
-        return productoRepository.findById(id).orElse(null);
+        return productoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
     }
 
     @Override

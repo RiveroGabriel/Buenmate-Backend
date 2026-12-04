@@ -5,6 +5,8 @@ import com.example.buenmate.Model.Usuario;
 import com.example.buenmate.Repository.UsuarioRepository;
 import com.example.buenmate.authsecurity.dto.AuthRequest;
 import com.example.buenmate.authsecurity.dto.AuthResponse;
+import com.example.buenmate.exception.RecursoDuplicadoException;
+import com.example.buenmate.exception.RecursoNoEncontradoException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -27,7 +29,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse register(AuthRequest request) {
         // Verificamos que no exista otro usuario con el mismo username
         if (usuarioRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("El usuario ya existe");
+            throw new RecursoDuplicadoException("El usuario ya existe");
         }
 
         // Creamos el objeto Usuario y le seteamos los datos
@@ -60,7 +62,7 @@ public class AuthServiceImpl implements AuthService {
         // Si llegamos acá es porque las credenciales son correctas
         // Buscamos el usuario en la BD para generar el token
         Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Usuario no econtrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
 
         // Generamos el token y lo devolvemos
         String token = jwtService.generateToken(usuario);
