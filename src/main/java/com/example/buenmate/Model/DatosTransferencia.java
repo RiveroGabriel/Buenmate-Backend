@@ -23,6 +23,7 @@ public class DatosTransferencia {
     @Column(nullable = false)
     private String numeroWhatsapp;
 
+    private String titular;
 
 
 }

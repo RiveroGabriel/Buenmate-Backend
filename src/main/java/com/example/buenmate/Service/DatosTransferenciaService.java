@@ -1,12 +1,11 @@
 package com.example.buenmate.Service;
 
 import com.example.buenmate.Model.DatosTransferencia;
-
-import java.util.List;
+import com.example.buenmate.dto.DatosTransferenciaDTO;
 
 public interface DatosTransferenciaService {
 
-    DatosTransferencia guardar(DatosTransferencia datosTransferencia);
+    DatosTransferenciaDTO guardar(DatosTransferencia datosTransferencia);
 
-    DatosTransferencia obtenerDatosTransferencia( );
+    DatosTransferenciaDTO obtenerDatosTransferencia( );
 }
