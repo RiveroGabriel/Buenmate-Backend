@@ -2,6 +2,8 @@ package com.example.buenmate.Model;
 
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -24,6 +26,8 @@ public class Producto {
      @Column(nullable = false)
      private BigDecimal precio;
 
+     @NotNull
+     @Min(0)
      @Column(nullable = false)
      private Integer stock;
 

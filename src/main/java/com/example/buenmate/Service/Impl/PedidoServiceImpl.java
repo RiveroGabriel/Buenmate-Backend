@@ -16,7 +16,9 @@ import com.example.buenmate.dto.ItemPedidoResponseDTO;
 import com.example.buenmate.dto.PedidoRequest;
 import com.example.buenmate.dto.PedidoResponseDTO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -40,6 +42,10 @@ public class PedidoServiceImpl implements PedidoService {
     @Transactional
     @Override
     public PedidoResponseDTO crearPedido(Long usuarioId, PedidoRequest pedidoRequest) {
+        if (pedidoRequest == null || pedidoRequest.getItems() == null || pedidoRequest.getItems().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El pedido debe incluir al menos un producto");
+        }
+
         // 1. Buscamos al usuario que está comprando
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
@@ -57,23 +63,34 @@ public class PedidoServiceImpl implements PedidoService {
 
         // 1 EXTRAIGO LOS PRODUCTOS DE CADA ITEM DEL PEDIDO Y VERIFICO STOCK
         for (ItemPedidoRequest itemPedidoRequest : pedidoRequest.getItems()){
-            Producto producto = productoRepository.findById(itemPedidoRequest.getProductoId())
+            Integer cantidad = itemPedidoRequest.getCantidad();
+            if (cantidad == null || cantidad <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cantidad debe ser mayor que cero");
+            }
+
+            Producto producto = productoRepository.findByIdForUpdate(itemPedidoRequest.getProductoId())
                     .orElseThrow(() -> new RuntimeException("Producto no encontrado")) ;
 
+            if (!Boolean.TRUE.equals(producto.getActivo())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El producto ya no está disponible: " + producto.getNombre());
+            }
+
         // 2 VERIFICO QUE EL STOCK SEA SUFICIENTE PARA LA CANTIDAD SOLICITADA
-        if (producto.getStock() < itemPedidoRequest.getCantidad()){
-            throw new RuntimeException("Stock insuficiente para el producto: " + producto.getNombre());
+        if (producto.getStock() < cantidad){
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No hay stock suficiente para " + producto.getNombre());
 
         // 3 SI HAY STOCK SUFICIENTE, DESCUENTO EL STOCK Y ACTUALIZO EL PRODUCTO
         } else {
-            producto.setStock((producto.getStock())- itemPedidoRequest.getCantidad());
+            producto.setStock(producto.getStock() - cantidad);
             productoRepository.save(producto);
         }
 
         // 4 CREO EL ITEM DEL PEDIDO Y LO AGREGO A LA LISTA DE ITEMS DEL PEDIDO
             ItemPedido item = new ItemPedido();
             item.setProducto(producto);
-            item.setCantidad(itemPedidoRequest.getCantidad());
+            item.setCantidad(cantidad);
             item.setPrecioUnitario(producto.getPrecio());
             //
             item.setPedido(pedido); // seteo el pedido a item para que se guarde la relación en la base de datos
@@ -81,7 +98,7 @@ public class PedidoServiceImpl implements PedidoService {
 
          // 5. Le pego la lista de items y el total real al pedido, y lo guardo en la base
             items.add(item);
-            total = total.add(producto.getPrecio().multiply(BigDecimal.valueOf(itemPedidoRequest.getCantidad())));
+            total = total.add(producto.getPrecio().multiply(BigDecimal.valueOf(cantidad)));
 
         }
 

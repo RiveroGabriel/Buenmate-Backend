@@ -7,6 +7,7 @@ import com.example.buenmate.Repository.UsuarioRepository;
 import com.example.buenmate.Service.PedidoService;
 import com.example.buenmate.dto.PedidoRequest;
 import com.example.buenmate.dto.PedidoResponseDTO;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -25,7 +26,7 @@ public class PedidoController {
 
 
     @PostMapping("/api/pedidos")
-    public PedidoResponseDTO crearPedido(@RequestBody PedidoRequest pedidoRequest, Authentication authentication) {
+    public PedidoResponseDTO crearPedido(@Valid @RequestBody PedidoRequest pedidoRequest, Authentication authentication) {
         // "authentication.getName()" nos da el email del usuario logueado (viene del token JWT)
         String email = authentication.getName();
 
